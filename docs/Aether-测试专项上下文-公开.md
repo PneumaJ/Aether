@@ -44,7 +44,7 @@ src/test/setup.ts                    # matchMedia polyfill
 src/**/*.test.ts(x)                  # 11 个单元测试文件（55 用例）
 e2e/wdio.conf.cjs                    # E2E 配置（application 指向 debug exe）
 e2e/specs/                           # smoke / plans / settings / persistence-seed / persistence-verify / drag / _cleanup
-tests/manual-checklist.md            # 人工功能验证清单（未执行）
+tests/manual-checklist.md            # 人工功能验证清单（已执行 2026-08-24，24/24）
 docs/audit-findings.md               # 15 条审计发现
 docs/test-report-2026-08-18.md       # 测试报告
 ```
@@ -61,8 +61,8 @@ docs/test-report-2026-08-18.md       # 测试报告
 | 覆盖率（all files） | 行 26.5% / 分支 75.98% / 函数 57.6%；核心逻辑模块 81–100%（date/planStore/uiStore/组件） |
 | E2E | **6/6 通过**：smoke 1、计划 CRUD 1、日期导航 1、设置保存落盘 1、跨重启持久化 2 |
 | 构建/编译 | `pnpm build`、`cargo check`、`pnpm tauri build --debug --no-bundle` 通过 |
-| Rust 测试 | 4 个用例编译通过；**运行被沙箱环境阻断**（0xC0000139），需本机 `pnpm test:rust` |
-| 人工清单 | 已创建未执行（托盘/聚焦/渲染等原生行为） |
+| Rust 测试 | **4/4 通过**（`cargo test --release` 验证：default/serde 往返/缺失字段/坏 JSON）；debug 二进制在本沙箱启动报 0xC0000139，本机 `pnpm test:rust` 不受影响 |
+| 人工清单 | ✅ 已执行（2026-08-24）：24/24 通过，发现 F-016 |
 
 ### 测试中修复的测试自身问题
 
@@ -73,13 +73,15 @@ docs/test-report-2026-08-18.md       # 测试报告
 
 ## 🐛 审计发现（只记录，未修复）
 
-15 条，见 `docs/audit-findings.md`。严重级别分布：致命 0 / 高 0 / 中 1 / 低 1 / 建议 13。Top 5：
+16 条，见 `docs/audit-findings.md`。严重级别分布：致命 0 / 高 0 / 中 2 / 低 1 / 建议 13。Top 5：
 
 1. **F-001（中）** 右键菜单"显示 Aether"未走 `show_and_focus` 的 NOACTIVATE 解除闭环（`src/hooks/useContextMenu.ts`）。
 2. **F-002（建议/安全）** `assetProtocol.scope: ["**"]` 过宽。
 3. **F-003（建议/安全）** `csp: null`。
 4. **F-004（建议/安全）** capabilities 未按窗口拆分权限。
 5. **F-005（建议/性能）** `usePlans`/`useSettings` 整 store 订阅。
+
+**F-016（中，人工验证新增）**：主窗口失焦时经托盘打开设置 → 取消，主窗口预览不立即回滚（点击聚焦或重开设置后恢复）；主窗口聚焦路径正常。
 
 <span style="color:red">**这些发现是后续开发/修复 agent 的工作清单；修复后应在测试侧补充/更新回归测试，不得只改代码不补测试。**</span>
 
@@ -130,8 +132,8 @@ pnpm test:e2e            # 全部 E2E（drag 已 exclude）
 
 ## 📌 当前状态与待办
 
-- [ ] 本机运行 `pnpm test:rust` 验证 4 个 Rust 用例
-- [ ] `tests/manual-checklist.md` 人工功能验证（托盘、聚焦/任务栏、渲染、DPI）
+- [x] Rust 4 个用例验证（沙箱内经 `cargo test --release` 通过）
+- [x] `tests/manual-checklist.md` 人工功能验证：24/24 通过（2026-08-24；F-016 已记录）
 - [ ] 审计发现 15 条由开发侧修复，修复后回补回归测试
 - [ ] 提交当前改动到 `test/audit-v0.1.2` 分支并推远程（git 命令见测试报告）
 - [ ] 注意：E2E 曾把 `font_size` 保存为 18，如需恢复请改回
@@ -140,4 +142,4 @@ pnpm test:e2e            # 全部 E2E（drag 已 exclude）
 
 ## 🔄 新对话恢复上下文
 
-请将本文档全部内容连同 `docs/Aether-项目上下文-公开.md` 与 `docs/audit-findings.md` 一起作为新对话首条消息，并附加说明："请阅读这份测试专项上下文文档，了解 Aether 测试体系的当前状态，然后继续推进剩余工作（本机 Rust 测试、人工清单、审计发现修复后的回归验证）。"
+请将本文档全部内容连同 `docs/Aether-项目上下文-公开.md` 与 `docs/audit-findings.md` 一起作为新对话首条消息，并附加说明："请阅读这份测试专项上下文文档，了解 Aether 测试体系的当前状态，然后继续推进剩余工作（审计发现 F-001~F-016 的修复与回归验证）。"

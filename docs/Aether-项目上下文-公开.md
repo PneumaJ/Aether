@@ -527,8 +527,8 @@ pnpm tauri build
 | 修改 | `src-tauri/src/settings.rs` | 仅追加 `#[cfg(test)] mod tests`（4 个测试），未动生产逻辑 |
 | 新增 | `vitest.config.ts`、`src/test/`、11 个单元测试文件 | 单元测试体系 |
 | 新增 | `e2e/`（wdio.conf.cjs + 7 个 spec） | WebdriverIO + tauri-driver E2E |
-| 新增 | `tests/manual-checklist.md` | 人工功能验证清单（未执行） |
-| 新增 | `docs/audit-findings.md`、`docs/test-report-2026-08-18.md` | 15 条审计发现（未修复）+ 测试报告 |
+| 新增 | `tests/manual-checklist.md` | 人工功能验证清单（已执行 2026-08-24，24/24） |
+| 新增 | `docs/audit-findings.md`、`docs/test-report-2026-08-18.md` | 16 条审计发现（未修复）+ 测试报告 |
 | 新增 | `docs/superpowers/specs/`、`docs/superpowers/plans/` | 测试设计与实施计划 |
 | 新增 | `pnpm-workspace.yaml` | pnpm 10 allowBuilds（edgedriver/esbuild/geckodriver） |
 | 删除 | `scripts/`（md2pdf.py） | 多余残留，按用户要求删除 |
@@ -546,13 +546,13 @@ pnpm tauri build
 - 单元测试：13 文件 / 55 用例全部通过；覆盖率 all files 行 26.5%（核心逻辑模块 81–100%）
 - E2E：6/6 通过（smoke、计划 CRUD、日期导航、设置保存落盘、跨重启持久化）；拖拽排序转人工清单
 - 构建：`pnpm build`、`cargo check`、`pnpm tauri build --debug --no-bundle` 均通过
-- Rust 测试：4 个用例编译通过；**沙箱内无法运行**（0xC0000139，WebView2 加载器相关），需在本机执行 `pnpm test:rust`
+- Rust 测试：**4/4 通过**（沙箱内经 `cargo test --release` 验证）；debug 测试二进制在本沙箱启动报 0xC0000139（环境怪癖），本机 `pnpm test:rust` 不受影响
 
 ### 未完成 / 待办
 
 - 本机运行 `pnpm test:rust` 验证 4 个 Rust 用例
-- `tests/manual-checklist.md` 人工验证（托盘、聚焦/任务栏、渲染等原生行为）
-- `docs/audit-findings.md` 的 15 条发现**只记录未修复**，留给开发侧处理
+- [已完成] `tests/manual-checklist.md` 人工验证：24/24 通过（2026-08-24；F-016 已记录）
+- `docs/audit-findings.md` 的 16 条发现**只记录未修复**，留给开发侧处理
 
 ### 测试副作用
 

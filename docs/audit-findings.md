@@ -31,6 +31,7 @@
 | F-013 | 建议 | 逻辑 | `src/stores/settingsStore.ts:113-115` | `save()` 失败仅 `console.error`，UI 无提示，用户可能误以为已保存 | 返回/抛出错误，由设置窗口显示保存失败提示 |
 | F-014 | 建议 | 可维护性 | `src/db/database.ts:44-52` | `bulkUpdateSortOrders` 逐条 UPDATE 且无事务；排序批量写入中途失败会留下部分更新的排序 | 使用单条事务（多条 SQL 在一个 `execute` 或事务内提交） |
 | F-015 | 建议 | UX | `src/components/plan/AddPlan.tsx:23-31` | 模式按钮文案显示的是"当前模式"（Today/Daily）而非将要执行的动作，且与下方输入框 placeholder 联动切换，语义不够清晰 | 改为明确动作文案（如 "Add daily" / "Add today"）或加 tooltip |
+| F-016 | 中 | 逻辑 | `src/SettingsApp.tsx`（取消/关闭路径）、`src/hooks/useWindow.ts`（focus 事件）、`src/components/layout/AppShell.tsx`（preview-revert 监听） | 人工验证（2026-08-24）：主窗口**失焦**状态下经托盘右键打开设置 → 修改设置预览 → 点取消 → 主窗口预览**不立即回滚**；点击主窗口聚焦或重新打开设置窗口后才恢复。主窗口聚焦时经右键菜单打开设置，取消回滚正常。疑似原因：设置窗口隐藏不销毁时 React 未卸载，`app://preview-revert` 的 emit（unmount cleanup）不触发；回滚实际依赖主窗口 focus 事件重新 applyCssSettings，失焦路径无此事件 | 取消/关闭路径显式 emit `app://preview-revert`（如在 `handleCancel`/CloseRequested 中直接 emit 后再 hide），或在 AppShell 增加对设置窗口隐藏事件的监听统一回滚 |
 
 ## 核查记录（已核查，无问题项）
 
@@ -50,4 +51,4 @@
 - `bundle.resources` 的 `src-tauri/target/release/WebView2Loader.dll` 存在。
 - 重复工具函数：日期工具仅 `src/lib/date.ts` 一处定义。
 
-> 审计范围完成：前端数据流/组件、Rust 窗口与设置、安全、性能、可维护性、打包配置。发现数：15 条。
+> 审计范围完成：前端数据流/组件、Rust 窗口与设置、安全、性能、可维护性、打包配置。发现数：16 条（F-016 为人工验证新增）。
