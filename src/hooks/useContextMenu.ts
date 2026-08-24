@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
 import { Menu, MenuItem, PredefinedMenuItem } from "@tauri-apps/api/menu";
-import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { invoke } from "@tauri-apps/api/core";
 
 export function useContextMenu() {
@@ -12,12 +11,8 @@ export function useContextMenu() {
     async function buildMenu() {
       const showItem = await MenuItem.new({
         text: "显示 Aether",
-        action: async () => {
-          const win = await WebviewWindow.getByLabel("main");
-          if (win) {
-            await win.show();
-            await win.setFocus();
-          }
+        action: () => {
+          invoke("activate_main_window").catch(() => {});
         },
       });
 

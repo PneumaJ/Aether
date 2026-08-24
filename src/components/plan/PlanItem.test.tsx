@@ -36,9 +36,16 @@ describe("PlanItem", () => {
     render(<PlanItem plan={plan} onToggle={onToggle} onDelete={vi.fn()} onEdit={vi.fn()} />);
 
     expect(screen.getByText("write tests")).toBeTruthy();
-    const checkbox = screen.getAllByRole("button")[0];
+    const checkbox = screen.getByRole("button", { name: "Mark as done" });
     await user.click(checkbox);
     expect(onToggle).toHaveBeenCalled();
+  });
+
+  it("exposes the correct aria-label for a done plan", () => {
+    render(
+      <PlanItem plan={{ ...plan, done: true }} onToggle={vi.fn()} onDelete={vi.fn()} onEdit={vi.fn()} />
+    );
+    expect(screen.getByRole("button", { name: "Mark as not done" })).toBeTruthy();
   });
 
   it("edits content on double click and commits with Enter", async () => {

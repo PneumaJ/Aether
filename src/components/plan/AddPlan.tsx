@@ -36,6 +36,8 @@ export function AddPlan() {
       <button
         type="button"
         onClick={() => setPlanType(planType === "daily" ? "today" : "daily")}
+        aria-label={planType === "daily" ? "Switch to today mode" : "Switch to daily mode"}
+        title={planType === "daily" ? "Switch to today mode" : "Switch to daily mode"}
         className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-accent hover:text-accent-hover transition-colors cursor-pointer"
       >
         {planType === "daily" ? "Daily" : "Today"}

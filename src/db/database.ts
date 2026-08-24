@@ -80,11 +80,18 @@ export async function updatePlan(input: UpdatePlanInput): Promise<void> {
 export async function bulkUpdateSortOrders(items: { id: number; sort_order: number }[]): Promise<void> {
   if (items.length === 0) return;
   const database = await getDb();
-  for (const item of items) {
-    await database.execute(
-      "UPDATE plans SET sort_order = $1 WHERE id = $2",
-      [item.sort_order, item.id]
-    );
+  await database.execute("BEGIN");
+  try {
+    for (const item of items) {
+      await database.execute(
+        "UPDATE plans SET sort_order = $1 WHERE id = $2",
+        [item.sort_order, item.id]
+      );
+    }
+    await database.execute("COMMIT");
+  } catch (err) {
+    await database.execute("ROLLBACK");
+    throw err;
   }
 }
 

@@ -10,7 +10,6 @@ interface SettingsState {
   loaded: boolean;
   setSettings: (settings: AppSettings) => void;
   updateSetting: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void;
-  updateSettings: (partial: Partial<AppSettings>) => void;
   load: () => Promise<void>;
   save: () => Promise<void>;
   resetDefaults: () => void;
@@ -28,6 +27,9 @@ export function hexToRgba(hex: string, alpha: number): string {
   const b = parseInt(h.slice(5, 7), 16);
   return `rgba(${r}, ${g}, ${b}, ${clamped})`;
 }
+
+// 跨窗口设置同步监听器是窗口级单例，只在首次 load 时注册，避免重复调用累积监听器
+let settingsListenerRegistered = false;
 
 export function applyCssSettings(settings: AppSettings) {
   const win = getCurrentWebviewWindow();
@@ -64,12 +66,6 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     applyCssSettings(newSettings);
   },
 
-  updateSettings: (partial: Partial<AppSettings>) => {
-    const newSettings = { ...get().settings, ...partial };
-    set({ settings: newSettings });
-    applyCssSettings(newSettings);
-  },
-
   load: async () => {
     try {
       const settings = await invoke<AppSettings>("get_settings");
@@ -79,32 +75,30 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       set({ loaded: true });
     }
 
-    // Listen for settings changes from other windows
-    const win = getCurrentWebviewWindow();
-    win.listen<AppSettings>("app://settings-changed", ({ payload }) => {
-      set({ settings: { ...DEFAULT_SETTINGS, ...payload } });
-      applyCssSettings(payload);
-    });
+    if (!settingsListenerRegistered) {
+      settingsListenerRegistered = true;
+      const win = getCurrentWebviewWindow();
+      win.listen<AppSettings>("app://settings-changed", ({ payload }) => {
+        set({ settings: { ...DEFAULT_SETTINGS, ...payload } });
+        applyCssSettings(payload);
+      });
+    }
   },
 
   save: async () => {
     const { settings } = get();
-    try {
-      // Persist to disk
-      await invoke("save_settings", { settings, persist: true });
+    // 持久化失败时向上抛出，由设置窗口提示用户
+    await invoke("save_settings", { settings, persist: true });
 
-      // Apply autostart (frontend API)
-      try {
-        if (settings.auto_start) {
-          await enable();
-        } else {
-          await disable();
-        }
-      } catch {
-        // Autostart may not be available on all platforms
+    // Apply autostart (frontend API)
+    try {
+      if (settings.auto_start) {
+        await enable();
+      } else {
+        await disable();
       }
-    } catch (err) {
-      console.error("Failed to save settings:", err);
+    } catch {
+      // Autostart may not be available on all platforms
     }
   },
 

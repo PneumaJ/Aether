@@ -55,7 +55,7 @@ function SortableGroup({
 }
 
 export function PlanList() {
-  const { dailyPlans, datePlans, togglePlan, removePlan, editPlanContent, reorderPlan } =
+  const { dailyPlans, datePlans, error, retry, togglePlan, removePlan, editPlanContent, reorderPlan } =
     usePlans();
 
   const dailyUndone = dailyPlans.filter((p) => !p.done);
@@ -73,6 +73,18 @@ export function PlanList() {
 
   return (
     <div className="flex-1 overflow-y-auto px-3 py-1 space-y-3">
+      {error && (
+        <div className="flex items-center justify-between gap-2 rounded-md bg-glass-bg-hover px-2 py-1.5 text-xs text-danger">
+          <span className="truncate">Failed to load plans</span>
+          <button
+            onClick={retry}
+            className="shrink-0 text-accent hover:text-accent-hover transition-colors"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       {/* Daily section */}
       <div>
         <h3 className="text-accent text-[10px] font-semibold uppercase tracking-wider px-1 mb-1">

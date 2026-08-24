@@ -2,7 +2,7 @@ use tauri::{
     image::Image,
     menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    Manager, WebviewUrl, WindowEvent,
+    Emitter, Manager, WebviewUrl, WindowEvent,
 };
 use tauri_plugin_sql::{Migration, MigrationKind};
 
@@ -192,6 +192,10 @@ pub fn run() {
                     if label == "main" || label == "settings" {
                         api.prevent_close();
                         let _ = window.hide();
+                        if label == "settings" {
+                            // 设置窗口隐藏（取消或 X）时，通知主窗口回滚未保存的 CSS 预览
+                            let _ = window.emit("app://preview-revert", ());
+                        }
                     }
                 }
                 // 失焦即回到"被动小部件"状态：重新启用 NOACTIVATE，防再次聚焦抢占
@@ -208,6 +212,7 @@ pub fn run() {
             commands::save_settings,
             commands::quit_app,
             commands::show_settings_window,
+            commands::import_background_image,
             activate_main_window,
         ])
         .build(tauri::generate_context!())

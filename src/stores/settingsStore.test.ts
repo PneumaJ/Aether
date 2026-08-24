@@ -107,6 +107,32 @@ describe("load", () => {
 
     expect(useSettingsStore.getState().loaded).toBe(true);
   });
+
+  it("registers the settings-changed listener only once across repeated load calls", async () => {
+    vi.resetModules();
+
+    const listenSpy = vi.fn().mockResolvedValue(() => {});
+    const freshGetWin = vi.fn().mockReturnValue({ label: "main", listen: listenSpy });
+    const freshInvoke = vi.fn().mockResolvedValue({});
+
+    vi.doMock("@tauri-apps/api/webviewWindow", () => ({
+      getCurrentWebviewWindow: freshGetWin,
+    }));
+    vi.doMock("@tauri-apps/api/core", () => ({
+      invoke: freshInvoke,
+      convertFileSrc: (p: string) => `asset://${p}`,
+    }));
+    vi.doMock("@tauri-apps/plugin-autostart", () => ({
+      enable: vi.fn(),
+      disable: vi.fn(),
+    }));
+
+    const mod = await import("./settingsStore");
+    await mod.useSettingsStore.getState().load();
+    await mod.useSettingsStore.getState().load();
+
+    expect(listenSpy).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("save", () => {
@@ -133,5 +159,11 @@ describe("save", () => {
     await useSettingsStore.getState().save();
 
     expect(mDisable).toHaveBeenCalled();
+  });
+
+  it("rethrows when persistence fails", async () => {
+    mInvoke.mockRejectedValue(new Error("disk full"));
+
+    await expect(useSettingsStore.getState().save()).rejects.toThrow("disk full");
   });
 });

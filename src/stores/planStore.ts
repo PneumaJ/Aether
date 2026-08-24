@@ -10,7 +10,6 @@ import {
 
 interface PlanState {
   plans: Plan[];
-  setPlans: (plans: Plan[]) => void;
   loadPlans: (date: string) => Promise<void>;
   addPlan: (input: CreatePlanInput) => Promise<Plan>;
   togglePlan: (id: number) => Promise<void>;
@@ -21,8 +20,6 @@ interface PlanState {
 
 export const usePlanStore = create<PlanState>((set, get) => ({
   plans: [],
-
-  setPlans: (plans) => set({ plans }),
 
   loadPlans: async (date) => {
     const plans = await fetchPlansByDate(date);

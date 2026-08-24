@@ -15,6 +15,7 @@ export function PlanItem({ plan, onToggle, onDelete, onEdit }: PlanItemProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState(plan.content);
   const inputRef = useRef<HTMLInputElement>(null);
+  const committedRef = useRef(false);
 
   const {
     attributes,
@@ -31,12 +32,15 @@ export function PlanItem({ plan, onToggle, onDelete, onEdit }: PlanItemProps) {
   };
 
   const handleDoubleClick = () => {
+    committedRef.current = false;
     setIsEditing(true);
     setEditValue(plan.content);
     setTimeout(() => inputRef.current?.select(), 0);
   };
 
   const commitEdit = () => {
+    if (committedRef.current) return;
+    committedRef.current = true;
     const trimmed = editValue.trim();
     if (trimmed && trimmed !== plan.content) {
       onEdit(trimmed);
@@ -74,6 +78,7 @@ export function PlanItem({ plan, onToggle, onDelete, onEdit }: PlanItemProps) {
           onToggle();
         }}
         onPointerDown={(e) => e.stopPropagation()}
+        aria-label={plan.done ? "Mark as not done" : "Mark as done"}
         className={cn(
           "flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors",
           plan.done

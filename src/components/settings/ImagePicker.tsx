@@ -1,4 +1,4 @@
-import { convertFileSrc } from "@tauri-apps/api/core";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 
 interface ImagePickerProps {
@@ -20,7 +20,12 @@ export function ImagePicker({ value, onChange, opacity, onOpacityChange }: Image
       ],
     });
     if (selected) {
-      onChange(selected as string);
+      try {
+        const imported = await invoke<string>("import_background_image", { path: selected });
+        onChange(imported);
+      } catch (err) {
+        console.error("Failed to import background image:", err);
+      }
     }
   };
 

@@ -29,6 +29,32 @@ pub fn save_settings(app: tauri::AppHandle, settings: AppSettings, persist: Opti
 }
 
 #[tauri::command]
+pub fn import_background_image(app: tauri::AppHandle, path: String) -> Result<String, String> {
+    let src = std::path::PathBuf::from(&path);
+    let ext = src
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("png")
+        .to_string();
+    let bg_dir = settings::settings_path(&app)
+        .parent()
+        .ok_or_else(|| "invalid settings path".to_string())?
+        .join("background");
+    std::fs::create_dir_all(&bg_dir).map_err(|e| e.to_string())?;
+
+    // 清理旧背景文件，避免残留
+    if let Ok(entries) = std::fs::read_dir(&bg_dir) {
+        for entry in entries.flatten() {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+
+    let dst = bg_dir.join(format!("background.{ext}"));
+    std::fs::copy(&src, &dst).map_err(|e| e.to_string())?;
+    Ok(dst.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
 pub fn quit_app(app: tauri::AppHandle) {
     app.exit(0);
 }

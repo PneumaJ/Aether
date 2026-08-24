@@ -68,7 +68,14 @@ pub fn load_settings(app_handle: &tauri::AppHandle) -> AppSettings {
 pub fn save_settings(app_handle: &tauri::AppHandle, settings: &AppSettings) -> Result<(), String> {
     let path = settings_path(app_handle);
     let json = serde_json::to_string_pretty(settings).map_err(|e| e.to_string())?;
-    fs::write(&path, json).map_err(|e| e.to_string())
+    write_atomic(&path, &json)
+}
+
+/// 原子写：先写同目录临时文件再 rename，避免写入中途崩溃留下损坏的设置文件
+fn write_atomic(path: &std::path::Path, contents: &str) -> Result<(), String> {
+    let tmp_path = path.with_extension("json.tmp");
+    fs::write(&tmp_path, contents).map_err(|e| e.to_string())?;
+    fs::rename(&tmp_path, path).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -140,5 +147,22 @@ mod tests {
         // 这里验证 serde 层面对坏 JSON 的失败行为，作为该容错路径的依据。
         let json = "{ not valid json ";
         assert!(serde_json::from_str::<AppSettings>(json).is_err());
+    }
+
+    #[test]
+    fn atomic_write_replaces_file_and_cleans_tmp() {
+        let dir = std::env::temp_dir().join(format!("aether-settings-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("aether_settings.json");
+
+        write_atomic(&path, "{\"font_size\":18}").unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "{\"font_size\":18}");
+        assert!(!dir.join("aether_settings.json.tmp").exists());
+
+        // 再次写覆盖旧内容
+        write_atomic(&path, "{\"font_size\":20}").unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "{\"font_size\":20}");
+
+        std::fs::remove_dir_all(&dir).ok();
     }
 }

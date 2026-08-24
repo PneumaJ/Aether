@@ -34,7 +34,11 @@ describe("AddPlan", () => {
     const user = userEvent.setup();
     render(<AddPlan />);
 
-    await user.click(screen.getByRole("button", { name: "Today" }));
+    const modeButton = screen.getByRole("button", { name: "Switch to daily mode" });
+    expect(modeButton).toBeTruthy();
+    await user.click(modeButton);
+    expect(screen.getByRole("button", { name: "Switch to today mode" })).toBeTruthy();
+
     await user.type(screen.getByPlaceholderText("Add a daily must-do..."), "meditate");
     await user.keyboard("{Enter}");
 

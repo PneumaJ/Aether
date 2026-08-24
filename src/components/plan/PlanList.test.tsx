@@ -17,6 +17,8 @@ const defaultReturn = {
     { id: 3, date: "2026-08-18", content: "today undone", done: false, sort_order: 0, is_daily: false },
   ],
   selectedDate: "2026-08-18",
+  error: null,
+  retry: vi.fn(),
   addPlan: vi.fn(),
   addDailyPlan: vi.fn(),
   togglePlan: mToggle,

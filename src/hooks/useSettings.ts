@@ -2,13 +2,18 @@ import { useEffect } from "react";
 import { useSettingsStore } from "../stores/settingsStore";
 
 export function useSettings() {
-  const store = useSettingsStore();
+  const settings = useSettingsStore((s) => s.settings);
+  const loaded = useSettingsStore((s) => s.loaded);
+  const load = useSettingsStore((s) => s.load);
+  const updateSetting = useSettingsStore((s) => s.updateSetting);
+  const save = useSettingsStore((s) => s.save);
+  const resetDefaults = useSettingsStore((s) => s.resetDefaults);
 
   useEffect(() => {
-    if (!store.loaded) {
-      store.load();
+    if (!loaded) {
+      load();
     }
-  }, [store.loaded, store.load]);
+  }, [loaded, load]);
 
-  return store;
+  return { settings, updateSetting, save, resetDefaults };
 }

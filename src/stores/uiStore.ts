@@ -18,7 +18,6 @@ interface UIState {
   isWindowFocused: boolean;
   headerText: string;
 
-  setSelectedDate: (date: string) => void;
   goToToday: () => void;
   goToPrevDay: () => void;
   goToNextDay: () => void;
@@ -35,7 +34,6 @@ export const useUIStore = create<UIState>((set) => ({
   isWindowFocused: true,
   headerText: loadHeaderText(),
 
-  setSelectedDate: (date) => set({ selectedDate: date }),
   goToToday: () => set({ selectedDate: today() }),
   goToPrevDay: () =>
     set((state) => ({ selectedDate: shiftDate(state.selectedDate, -1) })),
