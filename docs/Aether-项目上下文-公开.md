@@ -528,7 +528,7 @@ pnpm tauri build
 | 新增 | `vitest.config.ts`、`src/test/`、11 个单元测试文件 | 单元测试体系 |
 | 新增 | `e2e/`（wdio.conf.cjs + 7 个 spec） | WebdriverIO + tauri-driver E2E |
 | 新增 | `tests/manual-checklist.md` | 人工功能验证清单（已执行 2026-08-24，24/24） |
-| 新增 | `docs/audit-findings.md`、`docs/test-report-2026-08-18.md` | 16 条审计发现（未修复）+ 测试报告 |
+| 新增 | `docs/audit-findings.md`、`docs/test-report-2026-08-18.md` | 16 条审计发现（开发侧已修复，测试端复核通过）+ 测试报告 |
 | 新增 | `docs/superpowers/specs/`、`docs/superpowers/plans/` | 测试设计与实施计划 |
 | 新增 | `pnpm-workspace.yaml` | pnpm 10 allowBuilds（edgedriver/esbuild/geckodriver） |
 | 删除 | `scripts/`（md2pdf.py） | 多余残留，按用户要求删除 |
@@ -552,7 +552,7 @@ pnpm tauri build
 
 - 本机运行 `pnpm test:rust` 验证 4 个 Rust 用例
 - [已完成] `tests/manual-checklist.md` 人工验证：24/24 通过（2026-08-24；F-016 已记录）
-- `docs/audit-findings.md` 的 16 条发现**只记录未修复**，留给开发侧处理
+- [已完成] `docs/audit-findings.md` 的 16 条发现已由开发侧修复（F-001~F-016，F-010 按用户决定跳过；提交 `0cc7915`/`69a56bd`/`e702304`），测试端复核通过，已合并到 master
 
 ### 测试副作用
 
