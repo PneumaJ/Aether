@@ -1,8 +1,8 @@
 # 对话上下文 — Aether 项目完整上下文（公开版）
 
-> **生成日期**：2026-08-18  
-> **涵盖阶段**：项目初始化（骨架搭建）→ 设置窗口与系统功能 → UI 打磨与 Bug 修复 → 打包发布 → 代码审查与优化 → UI 间距优化 → 任务栏与聚焦修复  
-> **当前版本**：**v0.1.2** — 任务栏图标与聚焦抢占修复完成，33 项修复，零已知 bug
+> **生成日期**：2026-08-18（最后更新 2026-08-24）  
+> **涵盖阶段**：项目初始化（骨架搭建）→ 设置窗口与系统功能 → UI 打磨与 Bug 修复 → 打包发布 → 代码审查与优化 → UI 间距优化 → 任务栏与聚焦修复 → 审计修复与测试复核  
+> **当前版本**：**v0.1.2** — 审计 16 条发现已修复（F-010 i18n 跳过）、测试端复核通过、按序合并至 master
 
 ---
 
@@ -133,6 +133,27 @@ CREATE TABLE plans (
 - [x] 聚焦抢占修复：`WS_EX_NOACTIVATE` + 点击重新激活闭环
 - [x] 版本号三处同步至 0.1.2（package.json / tauri.conf.json / Cargo.toml）
 - [x] 打包 v0.1.2（MSI + NSIS）
+
+### 阶段七：审计修复与测试复核（已完成，v0.1.2）
+- [x] 测试端完成全面审计（16 条发现 F-001~F-016）并建立自动化测试体系
+- [x] 修复 F-001：托盘/右键"显示 Aether"改走 `activate_main_window`（NOACTIVATE 解除闭环）
+- [x] 修复 F-002：收窄 asset scope 为 `$APPDATA/**`，背景图复制进应用数据目录
+- [x] 修复 F-003：`tauri.conf.json` 显式设置 CSP（IPC + asset.localhost）
+- [x] 修复 F-004：capabilities 按 main/settings 窗口拆分最小权限
+- [x] 修复 F-005：store selector 精细订阅（settingsStore/DateGroup 等）
+- [x] 修复 F-006：`settingsStore.load` 事件监听器注册去重
+- [x] 修复 F-007：`save_settings` 原子写（临时文件 + rename），含 Rust 测试
+- [x] 修复 F-008：删除无调用点死代码
+- [x] 修复 F-009：交互元素补 aria-label（模式按钮等可访问名称）
+- [x] F-010：i18n 按用户决定跳过（修复记录已注明）
+- [x] 修复 F-011：PlanItem 提交重入防护
+- [x] 修复 F-012：`loadPlans` 错误处理 + 重试 UI
+- [x] 修复 F-013：设置保存失败捕获 + "保存失败，请重试"提示 + `savedRef` 时序修正（`69a56bd`）
+- [x] 修复 F-014：`bulkUpdateSortOrders` 改单条 `CASE WHEN` 原子更新（`e702304`）
+- [x] 修复 F-015：模式按钮语义（可访问角色/名称）
+- [x] 修复 F-016：设置窗口 CloseRequested 显式 emit `app://preview-revert`（取消立即回滚）
+- [x] 测试端复核通过（71 单测 / 5 Rust / E2E 通过），PR #1 按序合并至 master
+- [x] 人工回归（master）：F-001 点击输入可输入、F-016 取消立即回滚均生效
 
 ---
 
@@ -380,6 +401,27 @@ applyCssSettings() 入口检测：
 | `package.json` | 版本号 0.1.1 → 0.1.2 |
 | `src-tauri/tauri.conf.json` | 版本号 0.1.1 → 0.1.2 |
 
+### 修改文件（阶段七：审计修复与测试复核，v0.1.2）
+| 文件 | 变更 |
+|------|------|
+| `src-tauri/tauri.conf.json` | 收窄 asset scope 为 `$APPDATA/**`；显式设置 CSP（`ipc:` + `http://ipc.localhost` + `asset.localhost`） |
+| `src-tauri/capabilities/main.json` | **新建** — main 窗口最小权限（main/settings 拆分） |
+| `src-tauri/capabilities/settings.json` | **新建** — settings 窗口权限 |
+| `src-tauri/capabilities/default.json` | **删除** — 拆分替代 |
+| `src-tauri/src/commands.rs` | 新增 `import_background_image`（背景图复制进 `$APPDATA`）；`save_settings` 原子写 |
+| `src-tauri/src/settings.rs` | `write_atomic`（临时文件 + rename）；末尾追加 `#[cfg(test)] mod tests`（4 用例） |
+| `src/db/database.ts` | `bulkUpdateSortOrders` 改单条 `CASE WHEN` 原子 UPDATE（F-014） |
+| `src/SettingsApp.tsx` | `handleSave` try/catch + "保存失败，请重试"提示 + `savedRef` 时序修正（F-013）；CloseRequested 显式 emit `app://preview-revert`（F-016） |
+| `src/hooks/useSettings.ts` | 事件监听器注册去重（F-006） |
+| `src/hooks/usePlans.ts` | `loadPlans` 错误处理 + `error`/`retry`（F-012） |
+| `src/stores/settingsStore.ts` | selector 精细订阅（F-005）；`save` 改为向上抛错（F-013） |
+| `src/components/plan/PlanItem.tsx` | 提交重入防护（F-011）；完成按钮 aria-label（F-009/F-015） |
+| `src/components/plan/AddPlan.tsx` | 模式按钮 aria-label（F-009/F-015） |
+| `src/components/plan/PlanList.tsx` | 错误 + 重试 UI（F-012） |
+| `src/hooks/useContextMenu.ts` | "显示 Aether"改走 `invoke("activate_main_window")`（F-001） |
+| `src/**/*.test.*` 等 | 新增/扩展回归测试：`useContextMenu`/`useSettings`/`SettingsApp`/`database`/`PlanItem` 等 |
+| `docs/audit-findings.md` | 新增「修复记录」表逐条标注"已修复 + 提交号" |
+
 ---
 
 ## 🐛 已知问题和待解决
@@ -475,12 +517,13 @@ pnpm tauri build
 
 ## 🚀 下一步计划
 
-当前版本（v0.1.2）核心功能已全部完成，代码已审查优化。可能的后续方向：
+当前版本（v0.1.2）核心功能已全部完成，代码已审查优化，16 条审计发现已修复并经测试端复核通过。可能的后续方向：
 
 1. **功能增强**：每日计划模板、数据导出/导入、多日视图
 2. **UI 增强**：更多主题色方案、动画过渡、自定义毛玻璃强度
 3. **跨平台**：macOS 适配
-4. **测试**：端到端测试（Playwright + Tauri）
+4. **测试**：E2E 测试体系已建立（WebdriverIO + tauri-driver），可随功能持续扩展；注意 `plans.spec` 对残留实例敏感，跑 E2E 前先确认无其他 Aether 实例
+5. **设计优化候选**：托盘"显示 Aether"唤出后自动聚焦输入框（用户确认暂不实施）
 
 ---
 
@@ -504,6 +547,9 @@ pnpm tauri build
 - **NOACTIVATE 与键盘输入的矛盾**：`WS_EX_NOACTIVATE` 会阻止点击激活，导致输入框无法获取键盘焦点。解法：点击时经 Rust 命令先解除样式再聚焦，失焦事件中重新启用
 - **raw-window-handle 0.6**：`Win32WindowHandle.hwnd` 是 `NonZeroIsize`（非 `NonNull<c_void>`），需 `.get()` 后转 `HWND`；tauri 未 re-export `raw_window_handle`，须直接声明依赖
 - **skip_taskbar 全量接管**：托盘驻留小部件应始终跳过任务栏，聚焦变化不应触发任务栏图标显隐
+- **SQLite 连接池事务陷阱**：tauri-plugin-sql 2.4.0 内部用 `sqlx::Pool<Sqlite>` 连接池（非单连接），多次独立 `execute()` 的 `BEGIN`/`COMMIT` 会落在不同连接上，不构成事务。批量更新应用单条 `CASE id WHEN ... THEN ... END WHERE id IN (...)` 语句保证原子性
+- **Tauri v2 asset 协议**：Windows 上 asset 是 `http://asset.localhost`，收窄 scope 后自定义路径背景图需复制进 `$APPDATA`；CSP 必须同时放行 IPC（`ipc:` + `http://ipc.localhost`）与 asset.localhost，否则资源加载/命令调用被拦
+- **capabilities 按窗口拆分**：main/settings 两窗口权限不同，应拆分为独立 capability 文件授予最小权限，而非统一 default 权限
 
 ### 参考资料
 - [Tauri v2 窗口自定义](https://tauri.app/learn/window-customization/)
