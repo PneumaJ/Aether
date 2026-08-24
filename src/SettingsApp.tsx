@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSettings } from "./hooks/useSettings";
 import { useSettingsStore } from "./stores/settingsStore";
 import { ColorPicker } from "./components/settings/ColorPicker";
@@ -24,6 +24,7 @@ function emitFocusPreview() {
 export function SettingsApp() {
   const { settings, updateSetting, save, resetDefaults } = useSettings();
   const savedRef = useRef(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Lock settings window font-size independently of the main window setting
   useEffect(() => {
@@ -55,9 +56,14 @@ export function SettingsApp() {
   };
 
   const handleSave = async () => {
-    savedRef.current = true;
-    await save();
-    appWindow.close();
+    try {
+      await save();
+      savedRef.current = true;
+      appWindow.close();
+    } catch (err) {
+      setSaveError("保存失败，请重试");
+      console.error("Failed to save settings:", err);
+    }
   };
 
   if (!settings) {
@@ -180,6 +186,7 @@ export function SettingsApp() {
           恢复默认
         </button>
         <div className="flex items-center gap-2">
+          {saveError && <span className="text-sm text-red-600">{saveError}</span>}
           <button
             onClick={handleCancel}
             className="px-5 py-1.5 bg-white hover:bg-gray-50 text-gray-700 text-sm font-medium rounded-md border border-gray-300 transition-colors cursor-pointer"
