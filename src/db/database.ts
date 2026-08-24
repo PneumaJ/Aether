@@ -80,19 +80,19 @@ export async function updatePlan(input: UpdatePlanInput): Promise<void> {
 export async function bulkUpdateSortOrders(items: { id: number; sort_order: number }[]): Promise<void> {
   if (items.length === 0) return;
   const database = await getDb();
-  await database.execute("BEGIN");
-  try {
-    for (const item of items) {
-      await database.execute(
-        "UPDATE plans SET sort_order = $1 WHERE id = $2",
-        [item.sort_order, item.id]
-      );
-    }
-    await database.execute("COMMIT");
-  } catch (err) {
-    await database.execute("ROLLBACK");
-    throw err;
-  }
+
+  // tauri-plugin-sql 的 SQLite 走连接池，多次独立 execute 的 BEGIN/COMMIT
+  // 会落在不同连接上，不构成事务；改用单条 CASE WHEN 原子更新。
+  const whenClauses = items
+    .map((_, i) => `WHEN $${i * 2 + 1} THEN $${i * 2 + 2}`)
+    .join(" ");
+  const idList = items.map((_, i) => `$${i * 2 + 1}`).join(", ");
+  const params = items.flatMap((item) => [item.id, item.sort_order]);
+
+  await database.execute(
+    `UPDATE plans SET sort_order = CASE id ${whenClauses} END WHERE id IN (${idList})`,
+    params
+  );
 }
 
 export async function deletePlan(id: number): Promise<void> {
